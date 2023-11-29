@@ -1,0 +1,44 @@
+#!/bin/bash
+# EN-US: Enables strict shell handling and sends bootstrap output to the system log.
+# PT-BR: Ativa tratamento rigoroso no shell e envia a saída da inicialização ao log do sistema.
+set -euxo pipefail
+exec > >(tee -a /var/log/kubeadm-bootstrap.log | logger -t kubeadm-bootstrap -s 2>/dev/console) 2>&1
+
+# EN-US: Installs containerd and kubeadm/kubelet from the matching Kubernetes repository.
+# PT-BR: Instala containerd e kubeadm/kubelet pelo repositório correspondente do Kubernetes.
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y ca-certificates curl gpg containerd awscli
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v${kubernetes_version}/deb/Release.key \
+  | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+chmod 0644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v${kubernetes_version}/deb/ /" \
+  > /etc/apt/sources.list.d/kubernetes.list
+apt-get update
+apt-get install -y kubelet kubeadm
+apt-mark hold kubelet kubeadm
+
+# EN-US: Configures the container runtime, then waits for a valid join command in Parameter Store.
+# PT-BR: Configura o runtime de contêiner e aguarda um comando de junção válido no Parameter Store.
+mkdir -p /etc/containerd
+containerd config default > /etc/containerd/config.toml
+sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+systemctl enable --now containerd
+systemctl enable --now kubelet
+
+for attempt in $(seq 1 90); do
+  JOIN_COMMAND="$(aws ssm get-parameter \
+    --name '${join_parameter}' \
+    --query 'Parameter.Value' \
+    --output text \
+    --region '${region}' 2>/dev/null || true)"
+  if [ -n "$JOIN_COMMAND" ] && [ "$JOIN_COMMAND" != "pending" ]; then
+    bash -c "$JOIN_COMMAND"
+    exit 0
+  fi
+  sleep 30
+done
+
+echo "Timed out waiting for the kubeadm join command in Parameter Store." >&2
+exit 1

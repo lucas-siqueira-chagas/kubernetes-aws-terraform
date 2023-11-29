@@ -1,0 +1,54 @@
+# EN-US: Values for the traefik chart 25.0.0 (Traefik v2.10.5). Traefik runs behind the ALB:
+# ClusterIP service (no extra NLB), two replicas with a PDB, and a preStop pause so the ALB
+# deregisters pods before they stop. Apps are published with standard Ingress objects
+# (Traefik is the default IngressClass) or with Traefik IngressRoutes.
+# PT-BR: Values do chart traefik 25.0.0 (Traefik v2.10.5). O Traefik roda atrás do ALB: service
+# ClusterIP (sem NLB extra), duas réplicas com PDB e uma pausa no preStop para o ALB desregistrar
+# o pod antes de ele parar. As aplicações são publicadas com Ingress comum (o Traefik é o
+# IngressClass padrão) ou com IngressRoutes do Traefik.
+deployment:
+  replicas: 2
+  terminationGracePeriodSeconds: 60
+  # EN-US: The Traefik image is Alpine based, so it has the sleep command.
+  # PT-BR: A imagem do Traefik é baseada em Alpine, então tem o comando sleep.
+  lifecycle:
+    preStop:
+      exec:
+        command: ["sleep", "20"]
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: traefik
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: traefik
+
+service:
+  type: ClusterIP
+
+# EN-US: Dashboard only on the internal "traefik" entrypoint (port 9000), which the service does
+# not expose. Open it with kubectl port-forward; it is never published through the ALB.
+# PT-BR: Dashboard só no entrypoint interno "traefik" (porta 9000), que o service não expõe.
+# Abra com kubectl port-forward; ele nunca é publicado pelo ALB.
+ingressRoute:
+  dashboard:
+    enabled: true
+    entryPoints: ["traefik"]

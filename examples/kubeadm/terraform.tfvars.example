@@ -1,0 +1,7 @@
+# EN-US: Example AWS region, deployment environment and administrator API allow-list.
+# Replace the documentation CIDR with the real administrator egress CIDR before use.
+# PT-BR: Exemplo de região AWS, ambiente e lista de permissão administrativa da API.
+# Substitua o CIDR de documentação pelo CIDR real de saída dos administradores.
+region      = "us-east-1"
+environment = "dev"
+admin_cidrs = ["203.0.113.10/32"]

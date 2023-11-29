@@ -1,0 +1,84 @@
+#!/bin/bash
+# EN-US: Enables strict shell handling and sends bootstrap output to the system log.
+# PT-BR: Ativa tratamento rigoroso no shell e envia a saída da inicialização ao log do sistema.
+set -euxo pipefail
+exec > >(tee -a /var/log/kubeadm-bootstrap.log | logger -t kubeadm-bootstrap -s 2>/dev/console) 2>&1
+
+# EN-US: Installs containerd and the requested Kubernetes packages from the official repository.
+# PT-BR: Instala o containerd e os pacotes Kubernetes solicitados pelo repositório oficial.
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y ca-certificates curl gpg containerd awscli
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v${kubernetes_version}/deb/Release.key \
+  | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+chmod 0644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v${kubernetes_version}/deb/ /" \
+  > /etc/apt/sources.list.d/kubernetes.list
+apt-get update
+apt-get install -y kubelet kubeadm kubectl
+apt-mark hold kubelet kubeadm kubectl
+
+# EN-US: Configures containerd to use systemd cgroups and initialises the control plane.
+# PT-BR: Configura o containerd para usar cgroups systemd e inicializa o control plane.
+mkdir -p /etc/containerd
+containerd config default > /etc/containerd/config.toml
+sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+systemctl enable --now containerd
+systemctl enable --now kubelet
+
+CONTROL_PLANE_IP="$(ip -4 route get 169.254.169.254 | awk '{print $7; exit}')"
+kubeadm init \
+  --kubernetes-version="$(kubeadm version -o short)" \
+  --apiserver-advertise-address="$CONTROL_PLANE_IP" \
+  --control-plane-endpoint="${api_endpoint}:6443" \
+  --apiserver-cert-extra-sans="${api_endpoint}" \
+  --pod-network-cidr=192.168.0.0/16
+
+mkdir -p /home/ubuntu/.kube
+cp /etc/kubernetes/admin.conf /home/ubuntu/.kube/config
+chown -R ubuntu:ubuntu /home/ubuntu/.kube
+sudo -u ubuntu kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.26.4/manifests/calico.yaml
+
+# EN-US: Publishes short-lived worker join commands and rotates them every four hours.
+# PT-BR: Publica comandos temporários de junção dos workers e os renova a cada quatro horas.
+cat > /usr/local/bin/refresh-kubeadm-join-command <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+JOIN_COMMAND="$(kubeadm token create --ttl 6h --print-join-command)"
+aws ssm put-parameter \
+  --name '${join_parameter}' \
+  --type String \
+  --overwrite \
+  --value "$JOIN_COMMAND" \
+  --region '${region}'
+SCRIPT
+chmod 0755 /usr/local/bin/refresh-kubeadm-join-command
+/usr/local/bin/refresh-kubeadm-join-command
+
+cat > /etc/systemd/system/refresh-kubeadm-join-command.service <<'UNIT'
+[Unit]
+Description=Rotate the temporary kubeadm worker join token
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/refresh-kubeadm-join-command
+UNIT
+
+cat > /etc/systemd/system/refresh-kubeadm-join-command.timer <<'UNIT'
+[Unit]
+Description=Refresh the kubeadm worker join token periodically
+
+[Timer]
+OnBootSec=4h
+OnUnitActiveSec=4h
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now refresh-kubeadm-join-command.timer

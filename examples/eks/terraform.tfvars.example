@@ -1,0 +1,11 @@
+# EN-US: Example AWS region, deployment environment and administrator API allow-list.
+# Replace the documentation CIDR with the real administrator egress CIDR before use.
+# PT-BR: Exemplo de região AWS, ambiente e lista de permissão administrativa da API.
+# Substitua o CIDR de documentação pelo CIDR real de saída dos administradores.
+region      = "us-east-1"
+# EN-US: Part of every resource name (k8s-<environment>); changing it on an existing
+# deployment replaces the cluster.
+# PT-BR: Faz parte do nome de todos os recursos (k8s-<environment>); alterá-lo em um
+# ambiente já criado recria o cluster.
+environment = "dev"
+admin_cidrs = ["201.77.171.140/32"]

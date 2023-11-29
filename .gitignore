@@ -1,0 +1,12 @@
+# EN-US: Ignore Terraform working directories and local state/plan artefacts.
+# PT-BR: Ignora diretórios de trabalho do Terraform e artefatos locais de estado/plano.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
+# EN-US: Ignore diagnostic logs generated after failed runs.
+# PT-BR: Ignora logs de diagnóstico gerados após execuções com falha.
+crash.log
+crash.*.log
