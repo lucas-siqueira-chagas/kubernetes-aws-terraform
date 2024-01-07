@@ -37,10 +37,13 @@ output "aws_auth_config_map" {
 
 # EN-US: Helm command and NodePool/EC2NodeClass manifests to finish the Karpenter setup.
 # Run them from a machine that can reach the cluster API. The service account annotation is
-# what IRSA uses to hand the controller its IAM role.
+# what IRSA uses to hand the controller its IAM role. Drift (alpha in v0.32) replaces nodes
+# whose AMI no longer matches the cluster version, which is how Karpenter nodes follow an upgrade.
 # PT-BR: Comando Helm e manifestos NodePool/EC2NodeClass para concluir a instalação do
 # Karpenter. Execute-os de uma máquina com acesso à API do cluster. A anotação da service
-# account é o que o IRSA usa para entregar a role IAM ao controller.
+# account é o que o IRSA usa para entregar a role IAM ao controller. O drift (alpha na v0.32)
+# troca os nodes cuja AMI não corresponde mais à versão do cluster; é assim que os nodes do
+# Karpenter acompanham um upgrade.
 output "karpenter_helm_command" {
   value = join(" ", [
     "helm upgrade --install karpenter oci://public.ecr.aws/karpenter/karpenter",
@@ -49,6 +52,7 @@ output "karpenter_helm_command" {
     "--set settings.clusterName=${module.cluster.cluster_name}",
     "--set settings.interruptionQueue=${module.cluster.karpenter_interruption_queue_name}",
     "--set 'serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn=${module.cluster.karpenter_controller_role_arn}'",
+    "--set settings.featureGates.drift=true",
     "--set replicas=${var.node_min_size >= 2 ? 2 : 1}",
     "--wait",
   ])

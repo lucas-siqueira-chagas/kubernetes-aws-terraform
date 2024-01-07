@@ -70,6 +70,15 @@ Antes de destruir o cluster, apague o NodePool (`kubectl delete nodepool default
 para que o Karpenter encerre as instâncias que criou, pois elas não fazem parte do
 estado do Terraform.
 
+### Upgrade de versão do Kubernetes
+
+Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.26 para 1.27) e rode
+`terraform apply`. O EKS atualiza primeiro o control plane e, em seguida, o managed node group,
+que acompanha a versão do cluster. Os nodes do Karpenter são trocados pelo drift: a AMI
+`AL2` passa a apontar para a nova versão e o Karpenter substitui os nodes antigos aos poucos,
+respeitando os PodDisruptionBudgets. Antes de subir, confira se a versão do Karpenter, do AWS
+Load Balancer Controller e do Traefik suportam a nova versão.
+
 ## Entrada de tráfego no EKS: ALB + Traefik
 
 O tráfego externo entra por um único ALB, criado pelo AWS Load Balancer Controller, que

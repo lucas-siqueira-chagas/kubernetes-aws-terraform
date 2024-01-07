@@ -35,8 +35,8 @@ variable "endpoint_public_access" {
 # PT-BR: Versão do Kubernetes e tipos EC2 usados pelo grupo gerenciado de nodes.
 variable "kubernetes_version" {
   type        = string
-  description = "Versão minor do Kubernetes suportada pelo EKS. As versões dos charts abaixo foram escolhidas para a 1.26."
-  default     = "1.26"
+  description = "Versão minor do Kubernetes suportada pelo EKS. As versões dos charts abaixo foram escolhidas para a 1.27. Suba uma versão minor por vez."
+  default     = "1.27"
 }
 
 variable "node_instance_types" {

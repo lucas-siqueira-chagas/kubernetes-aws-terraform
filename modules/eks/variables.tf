@@ -35,9 +35,9 @@ variable "endpoint_public_access" {
 # EN-US: Selects the Kubernetes release and network range used by the EKS VPC.
 # PT-BR: Define a versão do Kubernetes e a faixa de rede usada pela VPC do EKS.
 variable "kubernetes_version" {
-  description = "Versão minor do Kubernetes suportada pelo EKS, por exemplo 1.26."
+  description = "Versão minor do Kubernetes suportada pelo EKS, por exemplo 1.27."
   type        = string
-  default     = "1.26"
+  default     = "1.27"
 }
 
 variable "vpc_cidr" {

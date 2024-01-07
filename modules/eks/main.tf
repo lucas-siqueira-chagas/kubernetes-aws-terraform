@@ -244,6 +244,12 @@ resource "aws_eks_node_group" "this" {
   subnet_ids      = values(aws_subnet.private)[*].id
   instance_types  = var.node_instance_types
 
+  # EN-US: Follows the control plane version, so an upgrade also rolls the managed nodes
+  # (after the cluster itself is upgraded).
+  # PT-BR: Acompanha a versão do control plane, para o upgrade também atualizar os nodes
+  # gerenciados (depois que o próprio cluster for atualizado).
+  version = aws_eks_cluster.this.version
+
   scaling_config {
     desired_size = var.node_desired_size
     min_size     = var.node_min_size
