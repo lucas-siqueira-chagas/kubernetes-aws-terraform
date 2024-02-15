@@ -180,11 +180,24 @@ locals {
   oidc_issuer = replace(aws_eks_cluster.this.identity[0].oidc[0].issuer, "https://", "")
 }
 
+# EN-US: Latest add-on version compatible with the cluster version. Without a pinned version the
+# add-ons would stay on the release installed at creation time and fall behind on upgrades.
+# PT-BR: Versão mais recente de cada add-on compatível com a versão do cluster. Sem uma versão
+# definida, os add-ons ficariam na release instalada na criação e defasados nos upgrades.
+data "aws_eks_addon_version" "this" {
+  for_each = toset(["vpc-cni", "kube-proxy", "coredns"])
+
+  addon_name         = each.value
+  kubernetes_version = aws_eks_cluster.this.version
+  most_recent        = true
+}
+
 # EN-US: Installs core EKS networking and proxy add-ons before the nodes, so they become Ready.
 # PT-BR: Instala os add-ons de rede e proxy do EKS antes dos nodes, para que fiquem Ready.
 resource "aws_eks_addon" "vpc_cni" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = "vpc-cni"
+  addon_version               = data.aws_eks_addon_version.this["vpc-cni"].version
   resolve_conflicts_on_update = "PRESERVE"
   tags                        = local.tags
 }
@@ -192,6 +205,7 @@ resource "aws_eks_addon" "vpc_cni" {
 resource "aws_eks_addon" "kube_proxy" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = "kube-proxy"
+  addon_version               = data.aws_eks_addon_version.this["kube-proxy"].version
   resolve_conflicts_on_update = "PRESERVE"
   tags                        = local.tags
 }
@@ -201,6 +215,7 @@ resource "aws_eks_addon" "kube_proxy" {
 resource "aws_eks_addon" "coredns" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = "coredns"
+  addon_version               = data.aws_eks_addon_version.this["coredns"].version
   resolve_conflicts_on_update = "PRESERVE"
   tags                        = local.tags
 

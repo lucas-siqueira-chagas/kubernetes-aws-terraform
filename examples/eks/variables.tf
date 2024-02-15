@@ -35,8 +35,8 @@ variable "endpoint_public_access" {
 # PT-BR: Versão do Kubernetes e tipos EC2 usados pelo grupo gerenciado de nodes.
 variable "kubernetes_version" {
   type        = string
-  description = "Versão minor do Kubernetes suportada pelo EKS. As versões dos charts abaixo foram escolhidas para a 1.27. Suba uma versão minor por vez."
-  default     = "1.27"
+  description = "Versão minor do Kubernetes suportada pelo EKS. As versões dos charts abaixo foram escolhidas para a 1.28. Suba uma versão minor por vez."
+  default     = "1.28"
 }
 
 variable "node_instance_types" {
@@ -78,7 +78,7 @@ variable "single_nat_gateway" {
 variable "karpenter_version" {
   type        = string
   description = "Versão do chart do Karpenter (com o prefixo v). A v0.32 traz as APIs v1beta1 (NodePool/EC2NodeClass) e suporta Kubernetes 1.26 a 1.28."
-  default     = "v0.32.2"
+  default     = "v0.32.7"
 }
 
 variable "karpenter_cpu_limit" {
