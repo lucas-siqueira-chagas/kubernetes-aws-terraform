@@ -72,13 +72,27 @@ estado do Terraform.
 
 ### Upgrade de versão do Kubernetes
 
-Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.27 para 1.28) e rode
+Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.28 para 1.29) e rode
 `terraform apply`. O EKS atualiza primeiro o control plane e, em seguida, o managed node group,
 que acompanha a versão do cluster. Os add-ons `vpc-cni`, `kube-proxy` e `coredns` também sobem
 para a versão mais recente compatível com a nova versão do Kubernetes. Os nodes do Karpenter são trocados pelo drift: a AMI
 `AL2` passa a apontar para a nova versão e o Karpenter substitui os nodes antigos aos poucos,
 respeitando os PodDisruptionBudgets. Antes de subir, confira se a versão do Karpenter, do AWS
-Load Balancer Controller e do Traefik suportam a nova versão.
+Load Balancer Controller e do Traefik suportam a nova versão. Ao subir o Karpenter, siga o
+[guia de upgrade](https://karpenter.sh/docs/upgrading/upgrade-guide/) da versão de destino e
+troque `modules/eks/policies/karpenter-controller.json.tftpl` pela `KarpenterControllerPolicy`
+do CloudFormation oficial dessa versão.
+
+Os CRDs do Karpenter vêm do chart `karpenter-crd`, porque o Helm não atualiza CRDs de um chart
+já instalado. Num cluster em que eles foram criados pelo chart `karpenter`, marque-os uma vez
+para o `karpenter-crd` poder assumi-los:
+
+```sh
+for crd in nodepools.karpenter.sh nodeclaims.karpenter.sh ec2nodeclasses.karpenter.k8s.aws; do
+  kubectl label crd "$crd" app.kubernetes.io/managed-by=Helm --overwrite
+  kubectl annotate crd "$crd" meta.helm.sh/release-name=karpenter-crd meta.helm.sh/release-namespace=kube-system --overwrite
+done
+```
 
 ## Entrada de tráfego no EKS: ALB + Traefik
 
