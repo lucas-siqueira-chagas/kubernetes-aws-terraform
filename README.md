@@ -72,11 +72,11 @@ estado do Terraform.
 
 ### Upgrade de versão do Kubernetes
 
-Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.28 para 1.29) e rode
+Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.29 para 1.30) e rode
 `terraform apply`. O EKS atualiza primeiro o control plane e, em seguida, o managed node group,
 que acompanha a versão do cluster. Os add-ons `vpc-cni`, `kube-proxy` e `coredns` também sobem
 para a versão mais recente compatível com a nova versão do Kubernetes. Os nodes do Karpenter são trocados pelo drift: a AMI
-`AL2` passa a apontar para a nova versão e o Karpenter substitui os nodes antigos aos poucos,
+`AL2023` passa a apontar para a nova versão e o Karpenter substitui os nodes antigos aos poucos,
 respeitando os PodDisruptionBudgets. Antes de subir, confira se a versão do Karpenter, do AWS
 Load Balancer Controller e do Traefik suportam a nova versão. Ao subir o Karpenter, siga o
 [guia de upgrade](https://karpenter.sh/docs/upgrading/upgrade-guide/) da versão de destino e

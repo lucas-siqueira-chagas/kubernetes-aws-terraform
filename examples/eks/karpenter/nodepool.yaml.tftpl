@@ -9,9 +9,11 @@ kind: EC2NodeClass
 metadata:
   name: default
 spec:
-  # EN-US: EKS optimized Amazon Linux 2 AMI matching the cluster version.
-  # PT-BR: AMI Amazon Linux 2 otimizada para EKS, na versão do cluster.
-  amiFamily: AL2
+  # EN-US: EKS optimized Amazon Linux 2023 AMI matching the cluster version, the same OS as the
+  # managed node group.
+  # PT-BR: AMI Amazon Linux 2023 otimizada para EKS, na versão do cluster, o mesmo sistema do
+  # managed node group.
+  amiFamily: AL2023
   # EN-US: Karpenter creates the instance profile from this role.
   # PT-BR: O Karpenter cria o instance profile a partir desta role.
   role: ${node_role_name}
@@ -47,8 +49,10 @@ spec:
         - key: karpenter.k8s.aws/instance-generation
           operator: Gt
           values: ["2"]
-        # EN-US: nano and micro instances have too little memory for the kubelet and system pods.
-        # PT-BR: Instâncias nano e micro têm memória de menos para o kubelet e os pods de sistema.
+        # EN-US: nano and micro instances have too little memory for the kubelet and system pods;
+        # on them AL2023 also enables zram swap, which the kubelet refuses to start with.
+        # PT-BR: Instâncias nano e micro têm memória de menos para o kubelet e os pods de sistema;
+        # nelas o AL2023 também ativa swap zram, com o qual o kubelet se recusa a iniciar.
         - key: karpenter.k8s.aws/instance-size
           operator: NotIn
           values: ["nano", "micro"]

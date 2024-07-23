@@ -253,11 +253,17 @@ resource "aws_iam_role_policy_attachment" "nodes" {
 # EN-US: Creates the managed worker group in private subnets with configurable scaling.
 # PT-BR: Cria o grupo gerenciado de workers em sub-redes privadas com escala configurável.
 resource "aws_eks_node_group" "this" {
-  cluster_name    = aws_eks_cluster.this.name
-  node_group_name = "${local.name}-nodes"
-  node_role_arn   = aws_iam_role.nodes.arn
-  subnet_ids      = values(aws_subnet.private)[*].id
-  instance_types  = var.node_instance_types
+  cluster_name           = aws_eks_cluster.this.name
+  node_group_name_prefix = "${local.name}-nodes-"
+  node_role_arn          = aws_iam_role.nodes.arn
+  subnet_ids             = values(aws_subnet.private)[*].id
+  instance_types         = var.node_instance_types
+
+  # EN-US: Amazon Linux 2023, the default AMI for new node groups since Kubernetes 1.30 (Amazon
+  # Linux 2 AMIs end with 1.32). Changing the AMI type replaces the node group.
+  # PT-BR: Amazon Linux 2023, a AMI padrão para novos node groups desde o Kubernetes 1.30 (as
+  # AMIs Amazon Linux 2 terminam na 1.32). Trocar o tipo de AMI recria o node group.
+  ami_type = "AL2023_x86_64_STANDARD"
 
   # EN-US: Follows the control plane version, so an upgrade also rolls the managed nodes
   # (after the cluster itself is upgraded).
@@ -276,6 +282,14 @@ resource "aws_eks_node_group" "this" {
     aws_eks_addon.vpc_cni,
     aws_eks_addon.kube_proxy,
   ]
+
+  # EN-US: The new node group (name with a random suffix) comes up before the old one is
+  # removed, so the cluster is never left without the base nodes that run Karpenter and CoreDNS.
+  # PT-BR: O node group novo (nome com sufixo aleatório) sobe antes de o antigo ser removido,
+  # para o cluster nunca ficar sem os nodes base que rodam o Karpenter e o CoreDNS.
+  lifecycle {
+    create_before_destroy = true
+  }
 
   tags = local.tags
 }
