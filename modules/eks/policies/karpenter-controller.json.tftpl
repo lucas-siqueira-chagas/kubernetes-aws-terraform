@@ -50,7 +50,8 @@
       ],
       "Condition": {
         "StringEquals": {
-          "aws:RequestTag/kubernetes.io/cluster/${cluster_name}": "owned"
+          "aws:RequestTag/kubernetes.io/cluster/${cluster_name}": "owned",
+          "aws:RequestTag/eks:eks-cluster-name": "${cluster_name}"
         },
         "StringLike": {
           "aws:RequestTag/karpenter.sh/nodepool": "*"
@@ -72,6 +73,7 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestTag/kubernetes.io/cluster/${cluster_name}": "owned",
+          "aws:RequestTag/eks:eks-cluster-name": "${cluster_name}",
           "ec2:CreateAction": [
             "RunInstances",
             "CreateFleet",
@@ -95,8 +97,12 @@
         "StringLike": {
           "aws:ResourceTag/karpenter.sh/nodepool": "*"
         },
+        "StringEqualsIfExists": {
+          "aws:RequestTag/eks:eks-cluster-name": "${cluster_name}"
+        },
         "ForAllValues:StringEquals": {
           "aws:TagKeys": [
+            "eks:eks-cluster-name",
             "karpenter.sh/nodeclaim",
             "Name"
           ]
@@ -128,7 +134,6 @@
       "Effect": "Allow",
       "Resource": "*",
       "Action": [
-        "ec2:DescribeAvailabilityZones",
         "ec2:DescribeImages",
         "ec2:DescribeInstances",
         "ec2:DescribeInstanceTypeOfferings",
@@ -173,20 +178,24 @@
       "Action": "iam:PassRole",
       "Condition": {
         "StringEquals": {
-          "iam:PassedToService": "ec2.amazonaws.com"
+          "iam:PassedToService": [
+            "ec2.amazonaws.com",
+            "ec2.amazonaws.com.cn"
+          ]
         }
       }
     },
     {
       "Sid": "AllowScopedInstanceProfileCreationActions",
       "Effect": "Allow",
-      "Resource": "*",
+      "Resource": "arn:${partition}:iam::${account_id}:instance-profile/*",
       "Action": [
         "iam:CreateInstanceProfile"
       ],
       "Condition": {
         "StringEquals": {
           "aws:RequestTag/kubernetes.io/cluster/${cluster_name}": "owned",
+          "aws:RequestTag/eks:eks-cluster-name": "${cluster_name}",
           "aws:RequestTag/topology.kubernetes.io/region": "${region}"
         },
         "StringLike": {
@@ -197,7 +206,7 @@
     {
       "Sid": "AllowScopedInstanceProfileTagActions",
       "Effect": "Allow",
-      "Resource": "*",
+      "Resource": "arn:${partition}:iam::${account_id}:instance-profile/*",
       "Action": [
         "iam:TagInstanceProfile"
       ],
@@ -206,6 +215,7 @@
           "aws:ResourceTag/kubernetes.io/cluster/${cluster_name}": "owned",
           "aws:ResourceTag/topology.kubernetes.io/region": "${region}",
           "aws:RequestTag/kubernetes.io/cluster/${cluster_name}": "owned",
+          "aws:RequestTag/eks:eks-cluster-name": "${cluster_name}",
           "aws:RequestTag/topology.kubernetes.io/region": "${region}"
         },
         "StringLike": {
@@ -217,7 +227,7 @@
     {
       "Sid": "AllowScopedInstanceProfileActions",
       "Effect": "Allow",
-      "Resource": "*",
+      "Resource": "arn:${partition}:iam::${account_id}:instance-profile/*",
       "Action": [
         "iam:AddRoleToInstanceProfile",
         "iam:RemoveRoleFromInstanceProfile",
@@ -236,7 +246,7 @@
     {
       "Sid": "AllowInstanceProfileReadActions",
       "Effect": "Allow",
-      "Resource": "*",
+      "Resource": "arn:${partition}:iam::${account_id}:instance-profile/*",
       "Action": "iam:GetInstanceProfile"
     },
     {

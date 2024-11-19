@@ -57,7 +57,7 @@ terraform output -raw karpenter_manifests | kubectl apply -f -
 
 O `aws_auth_config_map` registra a role dos nodes do Karpenter no ConfigMap `aws-auth`, sem o
 qual esses nodes não conseguem entrar no cluster. Ele já inclui a role do managed node group.
-Os manifestos usam as APIs `v1beta1` (`NodePool` e `EC2NodeClass`) introduzidas na v0.32, e o
+Os manifestos usam as APIs `v1` (`NodePool` e `EC2NodeClass`) estáveis desde o Karpenter 1.0, e o
 próprio Karpenter cria o instance profile a partir da role dos nodes.
 
 A versão do chart (`karpenter_version`) precisa ser compatível com
@@ -72,7 +72,7 @@ estado do Terraform.
 
 ### Upgrade de versão do Kubernetes
 
-Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.29 para 1.30) e rode
+Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.30 para 1.31) e rode
 `terraform apply`. O EKS atualiza primeiro o control plane e, em seguida, o managed node group,
 que acompanha a versão do cluster. Os add-ons `vpc-cni`, `kube-proxy` e `coredns` também sobem
 para a versão mais recente compatível com a nova versão do Kubernetes. Os nodes do Karpenter são trocados pelo drift: a AMI
@@ -93,6 +93,26 @@ for crd in nodepools.karpenter.sh nodeclaims.karpenter.sh ec2nodeclasses.karpent
   kubectl annotate crd "$crd" meta.helm.sh/release-name=karpenter-crd meta.helm.sh/release-namespace=kube-system --overwrite
 done
 ```
+
+#### Migração do Karpenter 0.37 para 1.0 (APIs v1)
+
+A 1.0 troca as APIs `v1beta1` pelas `v1` e só suporta o Kubernetes 1.31 a partir dela, então
+migre o Karpenter antes de subir o cluster para a 1.31. Resumo do
+[guia de migração](https://karpenter.sh/v1.0/upgrading/v1-migration/):
+
+1. Rode o `karpenter_helm_command` com `karpenter_version = "0.37.6"`, o último patch da 0.37,
+   que traz os conversion webhooks entre `v1beta1` e `v1` e permite voltar da 1.0 se preciso.
+2. Com `kubernetes_version = "1.30"`, rode `terraform apply` para aplicar a nova policy do
+   controller (ela restringe instâncias e instance profiles pela tag `eks:eks-cluster-name`).
+3. Rode o `karpenter_helm_command` com `karpenter_version = "1.0.8"`. O `karpenter-crd` instala
+   os CRDs `v1` com os conversion webhooks e o Karpenter converte os recursos existentes.
+4. Aplique os manifestos `v1` (`terraform output -raw karpenter_manifests | kubectl apply -f -`).
+   Na `v1`, o `expireAfter` foi para `spec.template.spec` e o `WhenUnderutilized` virou
+   `WhenEmptyOrUnderutilized`.
+5. Só então suba `kubernetes_version` para a 1.31.
+
+A 1.1 deixa de servir as APIs `v1beta1` e remove os conversion webhooks, então todos os
+manifestos armazenados precisam estar em `v1` antes de passar da 1.0.
 
 ## Entrada de tráfego no EKS: ALB + Traefik
 
