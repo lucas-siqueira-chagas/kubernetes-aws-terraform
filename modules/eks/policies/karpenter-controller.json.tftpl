@@ -8,7 +8,8 @@
         "arn:${partition}:ec2:${region}::image/*",
         "arn:${partition}:ec2:${region}::snapshot/*",
         "arn:${partition}:ec2:${region}:*:security-group/*",
-        "arn:${partition}:ec2:${region}:*:subnet/*"
+        "arn:${partition}:ec2:${region}:*:subnet/*",
+        "arn:${partition}:ec2:${region}:*:capacity-reservation/*"
       ],
       "Action": [
         "ec2:RunInstances",
@@ -41,7 +42,8 @@
         "arn:${partition}:ec2:${region}:*:volume/*",
         "arn:${partition}:ec2:${region}:*:network-interface/*",
         "arn:${partition}:ec2:${region}:*:launch-template/*",
-        "arn:${partition}:ec2:${region}:*:spot-instances-request/*"
+        "arn:${partition}:ec2:${region}:*:spot-instances-request/*",
+        "arn:${partition}:ec2:${region}:*:capacity-reservation/*"
       ],
       "Action": [
         "ec2:RunInstances",
@@ -134,6 +136,7 @@
       "Effect": "Allow",
       "Resource": "*",
       "Action": [
+        "ec2:DescribeCapacityReservations",
         "ec2:DescribeImages",
         "ec2:DescribeInstances",
         "ec2:DescribeInstanceTypeOfferings",
