@@ -72,7 +72,7 @@ estado do Terraform.
 
 ### Upgrade de versão do Kubernetes
 
-Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.31 para 1.32) e rode
+Suba `kubernetes_version` uma versão minor por vez (por exemplo, de 1.32 para 1.33) e rode
 `terraform apply`. O EKS atualiza primeiro o control plane e, em seguida, o managed node group,
 que acompanha a versão do cluster. Os add-ons `vpc-cni`, `kube-proxy` e `coredns` também sobem
 para a versão mais recente compatível com a nova versão do Kubernetes. Os nodes do Karpenter são trocados pelo drift: a AMI
@@ -114,7 +114,7 @@ migre o Karpenter antes de subir o cluster para a 1.31. Resumo do
 A 1.1 deixa de servir as APIs `v1beta1` e remove os conversion webhooks, então todos os
 recursos do Karpenter precisam estar gravados em `v1` antes de passar da 1.0. O passo 4 regrava
 o `NodePool` e o `EC2NodeClass`; as `NodeClaims` são regravadas pelo próprio Karpenter. Depois
-disso, siga da 1.0 direto para a versão de destino (por exemplo, a 1.3 para o Kubernetes 1.32),
+disso, siga da 1.0 direto para a versão de destino (por exemplo, a 1.6 para o Kubernetes 1.33),
 revisando no [guia de upgrade](https://karpenter.sh/docs/upgrading/upgrade-guide/) as mudanças de
 cada versão no caminho, e só então suba `kubernetes_version`.
 
